@@ -95,3 +95,7 @@ y sin el miedo a pasarse a alguien por alto.
 
 - Un navegador moderno (Chrome, Edge, Firefox, Safari). **Nada más.**
 
+  
+  <img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/fe3e26da-f1e6-47f9-bd09-65487e09e171" />
+
+
