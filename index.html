@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rol de Enfermería · Planificador de turnos</title>
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<div id="app">
+
+  <!-- ===================== PANEL DE CONTROL (IZQUIERDA) ===================== -->
+  <aside class="sidebar">
+
+    <div class="brand">
+      <div class="brand__mark"></div>
+      <div>
+        <div class="brand__title">Rol de Enfermería</div>
+        <div class="brand__subtitle">Planificador semanal de turnos</div>
+      </div>
+    </div>
+
+    <!-- EQUIPO -->
+    <section class="panel" id="panel-equipo">
+      <div class="panel__header" onclick="app.togglePanel('panel-equipo')">
+        <div class="panel__title">👥 Equipo</div>
+        <span class="panel__chevron">▾</span>
+      </div>
+      <div class="panel__body">
+        <div class="panel__hint">Agrega a los colaboradores del equipo. Cada uno tiene un objetivo de turnos semanales (4 por defecto) y puede tener rotación mensual de turno.</div>
+        <div class="colaborador-list" id="lista-equipo"></div>
+        <button class="btn btn-primary btn-block" onclick="app.abrirModalColaborador()">+ Agregar colaborador</button>
+      </div>
+    </section>
+
+    <!-- TURNOS ACTIVOS DE LA SEMANA -->
+    <section class="panel" id="panel-turnos">
+      <div class="panel__header" onclick="app.togglePanel('panel-turnos')">
+        <div class="panel__title">🗓️ Turnos de la semana</div>
+        <span class="panel__badge" id="contador-turnos-activos">0 / 14</span>
+      </div>
+      <div class="panel__body">
+        <div class="panel__hint">Elige cuáles de los 14 turnos posibles (7 días × día/noche) se trabajarán esta semana. Toca cada celda para activarla o desactivarla.</div>
+        <div class="input-row">
+          <button class="btn btn-secondary btn-sm" onclick="app.aplicarPresetTurnos('todos')">Todos (14)</button>
+          <button class="btn btn-secondary btn-sm" onclick="app.aplicarPresetTurnos('solo-diurno')">Solo día</button>
+          <button class="btn btn-secondary btn-sm" onclick="app.aplicarPresetTurnos('solo-noche')">Solo noche</button>
+          <button class="btn btn-secondary btn-sm" onclick="app.aplicarPresetTurnos('ninguno')">Ninguno</button>
+        </div>
+        <div class="dias-config-grid" id="grid-turnos-activos"></div>
+      </div>
+    </section>
+
+    <!-- COBERTURA REQUERIDA -->
+    <section class="panel" id="panel-cobertura">
+      <div class="panel__header" onclick="app.togglePanel('panel-cobertura')">
+        <div class="panel__title">🧮 Cobertura requerida</div>
+        <span class="panel__chevron">▾</span>
+      </div>
+      <div class="panel__body">
+        <div class="panel__hint">Define cuántos colaboradores necesitas por turno y día. Por defecto: 1 de día y 1 de noche.</div>
+        <div id="lista-cobertura"></div>
+      </div>
+    </section>
+
+    <!-- DESCANSOS SOLICITADOS -->
+    <section class="panel" id="panel-descansos">
+      <div class="panel__header" onclick="app.togglePanel('panel-descansos')">
+        <div class="panel__title">🌙 Descansos solicitados</div>
+        <span class="panel__chevron">▾</span>
+      </div>
+      <div class="panel__body">
+        <div class="panel__hint">Cada colaborador puede solicitar, de forma opcional, días de descanso. El generador automático los respeta.</div>
+        <div class="field">
+          <label class="field__label">Colaborador</label>
+          <select class="select" id="select-colaborador-descanso" onchange="app.cambiarColaboradorDescanso(this.value)"></select>
+        </div>
+        <div class="dias-config-grid" id="descanso-dias-grid" style="grid-template-columns:repeat(7, 1fr);"></div>
+        <div class="descanso-tags" id="descanso-tags"></div>
+      </div>
+    </section>
+
+    <!-- COBERTURA PENDIENTE / FALTANTES -->
+    <section class="panel" id="panel-faltantes">
+      <div class="panel__header" onclick="app.togglePanel('panel-faltantes')">
+        <div class="panel__title">⚠️ Cobertura pendiente</div>
+        <span class="panel__badge" id="badge-faltantes" style="display:none;background:var(--color-danger-bg);color:var(--color-danger);">0</span>
+      </div>
+      <div class="panel__body" id="lista-faltantes" style="gap:10px;"></div>
+    </section>
+
+    <!-- DATOS / ACCIONES -->
+    <section class="panel is-collapsed" id="panel-datos">
+      <div class="panel__header" onclick="app.togglePanel('panel-datos')">
+        <div class="panel__title">⚙️ Datos y respaldo</div>
+        <span class="panel__chevron">▾</span>
+      </div>
+      <div class="panel__body">
+        <div class="panel__hint">Todo se guarda automáticamente en este navegador (localStorage). Puedes exportar un respaldo o restaurarlo en otro equipo.</div>
+        <button class="btn btn-secondary btn-block" onclick="app.exportarDatos()">⬇ Exportar respaldo (.json)</button>
+        <button class="btn btn-secondary btn-block" onclick="document.getElementById('import-input').click()">⬆ Importar respaldo</button>
+        <input type="file" id="import-input" accept="application/json" style="display:none" onchange="app.importarDatos(this.files[0])">
+        <button class="btn btn-danger btn-block" onclick="app.reiniciarSemana()">Reiniciar semana actual</button>
+      </div>
+    </section>
+
+  </aside>
+
+  <!-- ===================== TABLERO DEL ROL (DERECHA) ===================== -->
+  <main class="main">
+
+    <div class="topbar">
+      <div class="week-nav">
+        <button class="icon-btn" style="width:30px;height:30px;font-size:16px;" onclick="app.cambiarSemana(-1)" title="Semana anterior">‹</button>
+        <div>
+          <div class="week-nav__label" id="week-nav-label">—</div>
+          <span class="week-nav__sub" id="week-nav-sub">—</span>
+        </div>
+        <button class="icon-btn" style="width:30px;height:30px;font-size:16px;" onclick="app.cambiarSemana(1)" title="Semana siguiente">›</button>
+        <button class="btn btn-ghost btn-sm" onclick="app.irASemanaActual()">Hoy</button>
+      </div>
+
+      <div class="topbar__actions">
+        <div class="legend">
+          <span class="legend__item"><span class="legend__swatch dia"></span>Turno día</span>
+          <span class="legend__item"><span class="legend__swatch noche"></span>Turno noche</span>
+          <span class="legend__item"><span class="legend__swatch extra"></span>Tiempo extra</span>
+          <span class="legend__item"><span class="legend__swatch libre"></span>Sin asignar</span>
+          <span class="legend__item"><span class="legend__swatch inhabilitado"></span>Sin turno</span>
+        </div>
+        <button class="btn btn-primary" onclick="app.generarRolAutomatico()">✨ Generar rol automáticamente</button>
+      </div>
+    </div>
+
+    <div class="summary-strip" id="summary-strip"></div>
+
+    <div class="board-wrap" id="board-wrap"></div>
+
+  </main>
+
+</div>
+
+<div id="modal-root"></div>
+<div class="toast-stack" id="toast-stack"></div>
+
+<script src="js/models.js"></script>
+<script src="js/storage.js"></script>
+<script src="js/validator.js"></script>
+<script src="js/scheduler.js"></script>
+<script src="js/app-core.js"></script>
+<script src="js/ui-team.js"></script>
+<script src="js/ui-config-semana.js"></script>
+<script src="js/ui-board.js"></script>
+<script src="js/ui-modals.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
